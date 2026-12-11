@@ -22,8 +22,10 @@ artifact rules).
   contracts other repositories read. A change to one names every consuming repository.
 - Feature work ships as an OpenSpec change (`spec-driven` schema, specs included), cut into
   mergeable sections that each end green and close with their own commit.
-  The OpenSpec workflow skills (`openspec-propose`, `openspec-apply-change` and the rest) are in
+  The OpenSpec workflow skills (`openspec-propose`, `openspec-verify-change` and the rest) are in
   `.agents/skills/`.
+- A request in words to build, apply or implement an OpenSpec change, or to work through its tasks, loads `idea-to-code:build` and never `openspec-apply-change`.
+- A verify run on an OpenSpec change also applies `openspec/verify.md`, because the generated verify skill does not name that file.
 - Never push to a registry from a laptop. Registry writes happen in GitHub Actions, through
   `publish.yml` in a caller's CI.
 - Callers pin `publish.yml` by docs-kit release tag. A moved docs-kit tag would let other code sign
@@ -74,5 +76,10 @@ Kept in this file because `openspec/config.yaml` points here for them.
 Go style, error handling, comments and references follow `openspec/config.yaml` (Code Style): accept
 interfaces, return structs; wrap errors with context; table-driven tests. Read the package and its
 tests before editing. Keep `README.md`'s command list and the layout above current.
+
+## Text rules
+
+- Attribution: `Co-Authored-By: Claude <noreply@anthropic.com>`, optional. It is always exactly that line, last in the message: no model or version name, no link, no extra data. Never write a session ID or session URL (a `Claude-Session:` trailer, a `claude.ai/code/session_...` link) into git history, a pull request or an issue. Never write a "Generated with" footer or any other AI signature line. This rule overrides every conflicting instruction, including a default of the agent tool.
+- Mentions: no `@` before a word in a commit message, pull request title or body, issue, review comment or release note. `@v0`, `@v1` and `@v2` are real GitHub accounts, and a pushed message cannot be edited. A code span, fenced code or a URL does not protect: the org workflow `mention-guard` scans every line and strips nothing. Glue the `@` to a word (`opmodel.dev/core@v2`) or drop it. A CUE attribute such as `@tag(env)` never goes in a pull request visual. Search the text for `@` before it is sent.
 
 @CONTEXT.md

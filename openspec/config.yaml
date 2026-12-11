@@ -9,6 +9,8 @@ references:
 schema: spec-driven
 
 context: |
+  Owner gates: apply them with the `idea-to-code:owner-gate` skill.
+
   # docs-kit Development Constitution
 
   ## Core Principles (Docs Bundle Tool)
