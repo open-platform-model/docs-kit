@@ -21,7 +21,7 @@ artifact rules).
 - The bundle format, tag scheme, workflow interface, `docs-kit.cue`, pull config and lock are
   contracts other repositories read. A change to one names every consuming repository.
 - Feature work ships as an OpenSpec change (`spec-driven` schema, specs included), cut into
-  mergeable sections that each end green and close with their own commit.
+  mergeable sections that each end green. Each slice closes with its code commit, made by the build.
   The OpenSpec workflow skills (`openspec-propose`, `openspec-verify-change` and the rest) are in
   `.agents/skills/`.
 - A request in words to build, apply or implement an OpenSpec change, or to work through its tasks, loads `idea-to-code:build` and never `openspec-apply-change`.
