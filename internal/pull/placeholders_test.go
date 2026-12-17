@@ -57,7 +57,7 @@ func TestFillKeepsEachSiteVersionsNumbers(t *testing.T) {
 		cli := cliSpec(v, nil)
 		cli.extra = "\nv{{opm:cli.version}}\n"
 		e.publishDocs(cli)
-		e.retag("cli", v, strings.Join(strings.Split(v, ".")[:2], "."))
+		e.retag(v, strings.Join(strings.Split(v, ".")[:2], "."))
 	}
 	o := e.options(e.docsConfig(`versions: {
 	"v1.0": {anchor: {project: "cli", tag: "1.0"}}
@@ -117,7 +117,7 @@ func TestFillRefusals(t *testing.T) {
 			cli := cliSpec("1.0.0-beta.7", map[string]string{"core": "2.0.0-beta.1", "opm-controller": "1.0.0-beta.4"})
 			cli.extra = c.extra
 			e.publishDocs(cli)
-			e.retag("cli", "1.0.0-beta.7", "1.0")
+			e.retag("1.0.0-beta.7", "1.0")
 			_, err := Run(context.Background(), o)
 			if err == nil || IsUsage(err) {
 				t.Fatalf("error %v, want a refusal", err)
@@ -140,22 +140,150 @@ func TestFillRefusals(t *testing.T) {
 	}
 }
 
-// A docs bundle at tag edge has no version to put in a page.
-func TestFillRefusesEdge(t *testing.T) {
-	e := newEnv(t)
-	e.publishDocs(coreSpec("2.0.0-beta.1"))
-	e.publishDocs(controllerSpec())
-	cli := cliSpec("edge", map[string]string{"core": "2.0.0-beta.1", "opm-controller": "1.0.0-beta.4"})
-	cli.extra = "\nv{{opm:cli.version}}\n"
-	e.publishDocs(cli)
-	o := e.options(e.docsConfig(`versions: "v1.0": {
+const edgeVersions = `versions: "v1.0": {
 	anchor: {project: "cli", tag: "edge"}
-	pinned: ["core", "opm-controller"]
+	tags: {core: "edge", "opm-controller": "edge"}
+}
+`
+
+// placeholderWarnings returns the warnings that name a placeholder.
+func placeholderWarnings(all []string) []string {
+	var got []string
+	for _, w := range all {
+		if strings.Contains(w, "{{opm:") {
+			got = append(got, w)
+		}
+	}
+	return got
+}
+
+// publishEdges publishes core, opm-controller and cli, each at tag edge.
+func (e *env) publishEdges(cliExtra string, units map[string]string) {
+	e.t.Helper()
+	e.publishDocs(coreSpec("edge"))
+	ctl := controllerSpec()
+	ctl.version = "edge"
+	ctl.units = units
+	e.publishDocs(ctl)
+	cli := cliSpec("edge", nil)
+	cli.extra = cliExtra
+	e.publishDocs(cli)
+}
+
+func TestFillEdgeBundle(t *testing.T) {
+	e := newEnv(t)
+	e.publishEdges("\nhttps://example.com/releases/download/v{{opm:cli.version}}/\n", nil)
+	o := e.options(e.docsConfig(edgeVersions))
+	if _, err := Run(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	got := readPage(t, o.Out, "_versions/v1.0/cli/content/reference/cli/opm-module.md")
+	if !strings.HasSuffix(got, "\nhttps://example.com/releases/download/vedge/\n") {
+		t.Fatalf("page:\n%s", got)
+	}
+}
+
+func TestFillEveryBundleAtEdge(t *testing.T) {
+	e := newEnv(t)
+	e.publishEdges("\nopm install --version v{{opm:opm-controller.version}}\nmodule {{opm:opm-controller-module.version}}\n",
+		map[string]string{"opm-controller-module": "0.1.1"})
+	o := e.options(e.docsConfig(edgeVersions))
+	if _, err := Run(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	got := readPage(t, o.Out, "_versions/v1.0/cli/content/reference/cli/opm-module.md")
+	if !strings.HasSuffix(got, "\nopm install --version vedge\nmodule 0.1.1\n") {
+		t.Fatalf("page:\n%s", got)
+	}
+	for _, b := range []string{"cli", "core", "opm-controller"} {
+		page := map[string]string{"cli": "reference/cli/opm-module.md", "core": "concepts/module.md", "opm-controller": "reference/controller-resources.md"}[b]
+		if p := readPage(t, o.Out, "_versions/v1.0/"+b+"/content/"+page); strings.Contains(p, "{{opm:") {
+			t.Errorf("%s page keeps a placeholder:\n%s", b, p)
+		}
+	}
+}
+
+func TestFillReleaseAndEdgeInOneSiteVersion(t *testing.T) {
+	e := newEnv(t)
+	cli := cliSpec("1.0.2", nil)
+	cli.extra = "\ncli {{opm:cli.version}} catalog {{opm:catalog-opm.version}}\n"
+	e.publishDocs(cli)
+	e.retag("1.0.2", "1.0")
+	e.publishDocs(docsSpec{project: "catalog-opm-docs", version: "edge", owns: []string{"reference/catalog/"}, pages: []string{"reference/catalog/_index.md"}})
+	o := e.options(e.config(`registry: "` + e.registry + `"
+docs: {
+	cli:                {repo: "open-platform-model/cli"}
+	"catalog-opm-docs": {repo: "open-platform-model/catalog-opm-docs"}
+}
+versions: "v1.0": {
+	anchor: {project: "cli", tag: "1.0"}
+	tags: "catalog-opm-docs": "edge"
 }
 `))
-	_, err := Run(context.Background(), o)
-	if err == nil || !strings.Contains(err.Error(), `"{{opm:cli.version}}"`) || !strings.Contains(err.Error(), "the value is edge, not a version") {
-		t.Fatalf("error %v", err)
+	if _, err := Run(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	got := readPage(t, o.Out, "_versions/v1.0/cli/content/reference/cli/opm-module.md")
+	if !strings.HasSuffix(got, "\ncli 1.0.2 catalog edge\n") {
+		t.Fatalf("page:\n%s", got)
+	}
+}
+
+func TestFillLocalTreeAtEdge(t *testing.T) {
+	e := newEnv(t)
+	o := e.options(e.docsConfig(v10))
+	e.offline(&o)
+	pins := map[string]string{"core": "2.0.0-beta.1", "opm-controller": "1.0.0-beta.4"}
+	cli := cliSpec("edge", pins)
+	cli.extra = "\nv{{opm:cli.version}}\n"
+	o.Locals = []Local{
+		{"cli", "v1.0", docsTree(t, cli)},
+		{"core", "v1.0", docsTree(t, coreSpec("2.0.0-beta.1"))},
+		{"opm-controller", "v1.0", docsTree(t, controllerSpec())},
+	}
+	if _, err := Run(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	got := readPage(t, o.Out, "_versions/v1.0/cli/content/reference/cli/opm-module.md")
+	if !strings.HasSuffix(got, "\nvedge\n") {
+		t.Fatalf("local page:\n%s", got)
+	}
+}
+
+func TestFillEdgeWarnsOncePerSiteVersionAndName(t *testing.T) {
+	e := newEnv(t)
+	e.publishEdges("\nv{{opm:cli.version}}\n", nil)
+	o := e.options(e.docsConfig(edgeVersions))
+	var warnings []string
+	o.Warn = func(s string) { warnings = append(warnings, s) }
+	if _, err := Run(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	// The cli bundle has two pages that hold the placeholder.
+	if got := readPage(t, o.Out, "_versions/v1.0/cli/content/reference/cli/_index.md"); !strings.HasSuffix(got, "\nvedge\n") {
+		t.Fatalf("second page:\n%s", got)
+	}
+	want := `v1.0: cli edge: placeholder "{{opm:cli.version}}" is filled with edge: the bundle is an edge build, not a release`
+	if got := placeholderWarnings(warnings); len(got) != 1 || got[0] != want {
+		t.Fatalf("warnings %q, want one: %q", got, want)
+	}
+}
+
+// A unit name at edge gives its recorded value and no warning.
+func TestFillUnitNameAtEdgeNoWarning(t *testing.T) {
+	e := newEnv(t)
+	e.publishEdges("\nmodule {{opm:opm-controller-module.version}}\n", map[string]string{"opm-controller-module": "0.1.1"})
+	o := e.options(e.docsConfig(edgeVersions))
+	var warnings []string
+	o.Warn = func(s string) { warnings = append(warnings, s) }
+	if _, err := Run(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	if got := placeholderWarnings(warnings); len(got) != 0 {
+		t.Fatalf("warnings on a placeholder: %q", got)
+	}
+	if got := readPage(t, o.Out, "_versions/v1.0/cli/content/reference/cli/opm-module.md"); !strings.HasSuffix(got, "\nmodule 0.1.1\n") {
+		t.Fatalf("page:\n%s", got)
 	}
 }
 
