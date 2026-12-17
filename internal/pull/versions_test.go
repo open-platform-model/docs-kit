@@ -253,7 +253,7 @@ func TestSiteVersionRefusals(t *testing.T) {
 		{"an anchor outside its line", func(e *env) {
 			e.publishDocs(cliSpec("1.0.0-beta.6", nil))
 			e.publishDocs(cliSpec("1.1.0", nil))
-			e.retag("cli", "1.1", "1.0")
+			e.retag("1.1", "1.0")
 		}, `versions: "v1.0": anchor: {project: "cli", tag: "1.0"}`, []string{"v1.0 cli 1.0", "tag 1.0 names a build of 1.1.0.0, which is not in 1.0"}},
 		{"a tab placement", func(e *env) {
 			e.publishDocs(cliSpec("1.0.0", nil))
@@ -309,11 +309,11 @@ func TestRefusedSiteVersionKeepsThePreviousOne(t *testing.T) {
 	}
 }
 
-// retag points tag at the build another tag names, by hand.
-func (e *env) retag(project, from, to string) {
+// retag points a tag of the cli at the build another tag names, by hand.
+func (e *env) retag(from, to string) {
 	e.t.Helper()
 	ctx := context.Background()
-	repo, _ := e.client.Repository(e.registry + "/" + project)
+	repo, _ := e.client.Repository(e.registry + "/cli")
 	d, err := repo.Resolve(ctx, from)
 	if err != nil {
 		e.t.Fatal(err)

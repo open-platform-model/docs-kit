@@ -1,0 +1,20 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "Two choices of the plan had no answer of the owner: the pull writes the word edge for a placeholder of an edge build, and it goes on with a warning and no switch. The change also touches a public contract, what the pull writes into a page. The owner saw both choices named in the review and approved the plan.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-17T14:27:00Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["open-finding"],
+    "reason": "Verify passed on its first pass with no finding and no fix round. It left seven leads in its report, among them a clause with no test of its own and a detail that no requirement states. The build report names no disputed test, no bug and no stop. The owner saw the result with the leads and approved it.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-17T14:46:00Z"
+  }
+}
