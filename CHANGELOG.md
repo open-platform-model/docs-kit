@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.0](https://github.com/open-platform-model/docs-kit/compare/v0.12.0...v0.13.0) (2026-12-17)
+
+
+### Features
+
+* **pull:** fill a version placeholder of an edge build ([#96](https://github.com/open-platform-model/docs-kit/issues/96)) ([7024c8a](https://github.com/open-platform-model/docs-kit/commit/7024c8ae4f9ce73944e432fa308bc213da1ff15a))
+
+
+### Bug Fixes
+
+* **deps:** patch GO-2026-7052 in x/net and the Go toolchain ([#93](https://github.com/open-platform-model/docs-kit/issues/93)) ([8856cc8](https://github.com/open-platform-model/docs-kit/commit/8856cc8d7053a6396fe0698a5f7304bb876c9e2b))
+
 ## [0.12.0](https://github.com/open-platform-model/docs-kit/compare/v0.11.0...v0.12.0) (2026-10-27)
 
 
