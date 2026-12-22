@@ -24,8 +24,9 @@ func newReviseCmd() *cobra.Command {
 			"revision of --tag and then --fix to the release tree in a temporary worktree, refuse anything but\n" +
 			"a documentation change (Markdown, and comments in .cue and .go files), and build the next revision\n" +
 			"into <out>/<project>/. With --refresh-units in place of --fix, build the next revision with the\n" +
-			"fixes of the newest published revision unchanged and the units (docs-kit.cue units) read from\n" +
-			"the checkout of main. It pushes nothing: push, sign and promote it as a release.",
+			"fixes of the newest published revision unchanged and the current values of the units (docs-kit.cue\n" +
+			"units), read from origin/v<major> of the release's major when that branch exists, else from the\n" +
+			"checkout of main. It pushes nothing: push, sign and promote it as a release.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			for _, f := range []struct{ name, value string }{{"--project", o.Project}, {"--tag", o.Tag}} {
@@ -68,7 +69,7 @@ func newReviseCmd() *cobra.Command {
 	f.StringVar(&o.Project, "project", "", "the project (required)")
 	f.StringVar(&o.Tag, "tag", "", "the release's git tag, such as opm-v4.4.5 (required)")
 	f.StringVar(&o.Fix, "fix", "", "the 40-hex commit on main whose documentation change to apply (required without --refresh-units)")
-	f.BoolVar(&o.RefreshUnits, "refresh-units", false, "in place of --fix: build the next revision with the units read from main and the fixes unchanged")
+	f.BoolVar(&o.RefreshUnits, "refresh-units", false, "in place of --fix: build the next revision with the current units (from origin/v<major> when it exists, else main) and the fixes unchanged")
 	f.StringVar(&o.Out, "out", "out", "the output directory")
 	f.StringVar(&o.Registry, "registry", publish.DefaultRegistry, "the registry prefix; the repository is <registry>/<project>")
 	f.StringVar(&o.Config, "config", "", "the config file (default: docs-kit.cue in the release tree, else in the current directory)")

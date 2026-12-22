@@ -18,7 +18,9 @@
 #            published release (input tag), build <version>.<next>, push, sign,
 #            move the moving tags. With input refresh-units in place of fix, it
 #            builds the next revision with the unit versions (docs-kit.cue
-#            units) read from main and the fixes of the newest revision unchanged.
+#            units) and the fixes of the newest revision unchanged. It reads
+#            the versions from the branch v<major> of the tag's major when the
+#            repository has it, else from main.
 #
 # Two jobs. build checks out the caller and runs opm-docs check, build or
 # revise, which may run the caller's own code (repository commands,
@@ -54,7 +56,7 @@ on:
         type: string
         default: ""
       refresh-units:
-        description: revision mode, in place of fix, build the next revision with the unit versions read from main and the earlier fixes unchanged
+        description: "revision mode, in place of fix, build the next revision with the unit versions read from the branch v<major> of the tag's major, or from main without one, and the earlier fixes unchanged"
         type: boolean
         default: false
       cue-registry:
@@ -133,8 +135,9 @@ jobs:
       # The commit the caller ran on: the pull request's head for check,
       # the pushed commit of main otherwise. In release mode it supplies
       # .opm-docs-version, and docs-kit.cue when the release tree has none.
-      # Full history brings origin/main and the tags, which revision mode
-      # reads: the fix must be on main, and the release tree is the tag's.
+      # Full history brings every branch and the tags, which revision mode
+      # reads: the fix must be on origin/main, the release tree is the tag's,
+      # and a refresh reads the units from origin/v<major> when it exists.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}

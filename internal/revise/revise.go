@@ -38,7 +38,9 @@ type Options struct {
 	Tag     string // the release's git tag, opm-v4.4.5
 	Fix     string // the new fix, a 40-hex commit on main
 	// RefreshUnits builds the next revision with no new fix: the newest
-	// revision's fixes unchanged and the units read from main. It excludes Fix.
+	// revision's fixes unchanged and the units as they are now, read from the
+	// branch of the release's major, or from the checkout of main when there
+	// is none. It excludes Fix.
 	RefreshUnits bool
 	Out          string // the output root; the bundle goes to <Out>/<Project>
 	Registry     string // the registry prefix; the repository is <Registry>/<Project>
@@ -79,7 +81,7 @@ func (e *RefusedError) Error() string {
 
 // Run builds the next docs revision of the release Tag with Fix applied
 // after every fix the newest published revision carries, or, with
-// RefreshUnits, with the units of main and no new fix.
+// RefreshUnits, with the current units and no new fix.
 func Run(ctx context.Context, o Options) (*Result, error) {
 	if o.Main == "" {
 		o.Main = DefaultMain
@@ -145,7 +147,7 @@ func Run(ctx context.Context, o Options) (*Result, error) {
 }
 
 // refresh builds the next revision of Tag with the newest published
-// revision's fixes unchanged and the units read from main. It refuses an
+// revision's fixes unchanged and the current units. It refuses an
 // unsigned newest revision, a project that declares no units, and units
 // that are already current.
 func refresh(ctx context.Context, o Options, repo gitsrc.Repo) (*Result, error) {
@@ -161,7 +163,7 @@ func refresh(ctx context.Context, o Options, repo gitsrc.Repo) (*Result, error) 
 	if len(declared) == 0 {
 		return nil, fmt.Errorf("%s declares no units for %s, so there is nothing to refresh; add units to the bundle on main", cfg.Path, o.Project)
 	}
-	units, err := build.ReadUnits(o.Repo, o.Project, cfg.Path, declared)
+	units, err := currentUnits(ctx, o, repo, version, cfg.Path, declared)
 	if err != nil {
 		return nil, err
 	}
@@ -208,6 +210,36 @@ func refresh(ctx context.Context, o Options, repo gitsrc.Repo) (*Result, error) 
 		return nil, err
 	}
 	return &Result{Dir: results[0].Dir, Version: version, Revision: p.next, Patches: p.prior, Pages: results[0].Pages, Rebuilt: p.rebuilt}, nil
+}
+
+// currentUnits reads the values of the declared units for a refresh of
+// version. A repository that releases an older major does so from a branch
+// v<major>, where alone that major's release manifest moves: so the values
+// come from origin/v<major> when it exists, else from the checkout of main.
+func currentUnits(ctx context.Context, o Options, repo gitsrc.Repo, version, cfgPath string, declared map[string]config.Unit) (map[string]string, error) {
+	v, err := tags.ParseVersion(version)
+	if err != nil {
+		return nil, err
+	}
+	branch := fmt.Sprintf("origin/v%d", v.Major)
+	ref := "refs/remotes/" + branch
+	found, err := repo.HasRef(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return build.ReadUnits(o.Repo, o.Project, cfgPath, declared)
+	}
+	w, err := repo.AddWorktree(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = w.Remove(ctx) }()
+	units, err := build.ReadUnits(w.Dir, o.Project, cfgPath, declared)
+	if err != nil {
+		return nil, fmt.Errorf("units from the branch %s: %w", branch, err)
+	}
+	return units, nil
 }
 
 // configPath is the config revise reads: --config, else the checkout's.
@@ -323,7 +355,7 @@ func (p *plan) read(ctx context.Context) error {
 }
 
 // readRefresh decides the revision a refresh builds: the next one, on a
-// signed newest revision whose units differ from main's. Units that equal
+// signed newest revision whose units differ from the current ones. Units that equal
 // the newest revision's have nothing to refresh.
 func (p *plan) readRefresh(ctx context.Context, units map[string]string) error {
 	var err error
