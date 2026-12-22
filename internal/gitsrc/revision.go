@@ -1,9 +1,12 @@
 package gitsrc
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"regexp"
 	"strings"
 	"time"
@@ -43,6 +46,23 @@ func (r Repo) CheckFix(ctx context.Context, fix, main string) error {
 // IsAncestor reports whether commit a is an ancestor of (or is) b.
 func (r Repo) IsAncestor(ctx context.Context, a, b string) bool {
 	return r.cmd(ctx, "merge-base", "--is-ancestor", a, b).Run() == nil
+}
+
+// HasRef reports whether the repository has ref, a full ref name such as
+// "refs/remotes/origin/v1". A failed probe is an error, never "no ref".
+func (r Repo) HasRef(ctx context.Context, ref string) (bool, error) {
+	cmd := r.cmd(ctx, "show-ref", "--verify", "--quiet", ref)
+	var errb bytes.Buffer
+	cmd.Stderr = &errb
+	err := cmd.Run()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() == 1 && errb.Len() == 0 {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("git show-ref %s in %s: %w: %s", ref, r.Dir, err, strings.TrimSpace(errb.String()))
+	}
+	return true, nil
 }
 
 // Worktree is a temporary, detached git worktree.

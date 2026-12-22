@@ -128,6 +128,98 @@ func TestRefreshUnitsRefusals(t *testing.T) {
 	}
 }
 
+// onBranch commits files on top of main and leaves the commit on the
+// remote-tracking ref origin/<name> only, as a fetched branch of another line.
+func (e *env) onBranch(name string, files map[string]string) string {
+	e.t.Helper()
+	e.r.Git("checkout", "-q", "--detach")
+	e.r.Write(files)
+	sha := e.r.CommitAt(fixDateA, "change "+name)
+	e.r.Git("update-ref", "refs/remotes/origin/"+name, sha)
+	e.r.Git("checkout", "-q", "main")
+	return sha
+}
+
+func manifestFile(version string) map[string]string {
+	return map[string]string{".release-please-manifest.json": "{\"mod\": \"" + version + "\"}\n"}
+}
+
+func (e *env) refreshedUnit(want string) {
+	e.t.Helper()
+	_, m, err := e.refresh()
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	if got := m.Units["opm-controller-module"]; got != want {
+		e.t.Fatalf("units %v, want %s", m.Units, want)
+	}
+}
+
+// The release is 1.2.3, so its branch is origin/v1: while that ref exists,
+// the unit is read from its tree and main's version is another line's.
+func TestRefreshUnitsFromMajorBranch(t *testing.T) {
+	e := newEnvWith(t, docsKitUnits)
+	e.publishRelease()
+	e.setUnits("0.2.0")
+	e.onBranch("v1", manifestFile("0.1.2"))
+	e.refreshedUnit("0.1.2")
+
+	// The branch still holds the recorded value: main moving is no reason.
+	e.onBranch("v1", manifestFile("0.1.1"))
+	e.refreshRefused("units already current in 1.2.3.0")
+}
+
+func TestRefreshUnitsWithoutMajorBranch(t *testing.T) {
+	e := newEnvWith(t, docsKitUnits)
+	e.publishRelease()
+	e.setUnits("0.2.0")
+	// Neither another major's branch nor a local branch or a tag of the
+	// same name stands for origin/v1.
+	other := e.onBranch("v2", manifestFile("9.9.9"))
+	e.r.Git("branch", "v1", other)
+	e.r.Git("tag", "origin/v1", other)
+	e.refreshedUnit("0.2.0")
+}
+
+// Which units are declared, and where they are read, stays main's choice:
+// the branch gives the values only.
+func TestRefreshUnitsDeclarationFromMain(t *testing.T) {
+	e := newEnvWith(t, docsKitUnits)
+	e.publishRelease()
+	files := manifestFile("0.1.2")
+	files["docs-kit.cue"] = docsKit
+	e.onBranch("v1", files)
+	e.refreshedUnit("0.1.2")
+}
+
+func TestRefreshUnitsBranchRefusals(t *testing.T) {
+	e := newEnvWith(t, docsKitUnits)
+	e.publishRelease()
+	e.setUnits("0.2.0")
+
+	e.onBranch("v1", map[string]string{".release-please-manifest.json": "{\"other\": \"0.1.2\"}\n"})
+	e.refreshRefused("units from the branch origin/v1: ")
+	e.refreshRefused("has no key \"mod\"")
+
+	e.r.Git("checkout", "-q", "--detach")
+	e.r.Git("rm", "-q", ".release-please-manifest.json")
+	e.r.CommitAt(fixDateA, "drop the manifest")
+	e.r.Git("update-ref", "refs/remotes/origin/v1", "HEAD")
+	e.r.Git("checkout", "-q", "main")
+	e.refreshRefused("units from the branch origin/v1: ")
+	e.refreshRefused(".release-please-manifest.json")
+}
+
+// A fix must be on main, whatever branch the release's major has.
+func TestFixOnMajorBranchRefused(t *testing.T) {
+	e := newEnv(t)
+	e.publishRelease()
+	fix := e.onBranch("v1", map[string]string{landing: strings.Replace(landingPage, "listed below", "listed here", 1)})
+	if _, _, err := e.revise(fix); err == nil || !strings.Contains(err.Error(), "main") {
+		t.Fatalf("revise: %v, want a refusal that names main", err)
+	}
+}
+
 // The release tag's own docs-kit.cue declares no units, as the live
 // controller tags do; main's does. The refresh still records them, and a
 // fix after it carries them on.
