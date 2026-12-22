@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/open-platform-model/docs-kit/compare/v0.13.0...v0.14.0) (2026-12-22)
+
+
+### Features
+
+* **revise:** read the units from the major branch of the tag ([#100](https://github.com/open-platform-model/docs-kit/issues/100)) ([80659f8](https://github.com/open-platform-model/docs-kit/commit/80659f81d44e00b0acea08728e2fba1ee4685a65))
+
 ## [0.13.0](https://github.com/open-platform-model/docs-kit/compare/v0.12.0...v0.13.0) (2026-12-17)
 
 
