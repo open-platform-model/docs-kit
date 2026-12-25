@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/open-platform-model/docs-kit/compare/v0.14.0...v0.15.0) (2026-12-25)
+
+
+### Features
+
+* **dialect:** accept three new figure names ([#103](https://github.com/open-platform-model/docs-kit/issues/103)) ([408ad01](https://github.com/open-platform-model/docs-kit/commit/408ad01cfccbf9df4315e0b5dc20dec8bdc7823b))
+
 ## [0.14.0](https://github.com/open-platform-model/docs-kit/compare/v0.13.0...v0.14.0) (2026-12-22)
 
 
