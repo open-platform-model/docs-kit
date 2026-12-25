@@ -11,14 +11,10 @@ import (
 var reFigureName = regexp.MustCompile("`([a-z0-9]+(?:-[a-z0-9]+)*)`")
 
 // TestContractNamesEveryFigure checks that the shortcode rule of
-// docs/contracts.md C11 lists each figure name a page may embed, and no
+// docs/contracts.md C11 lists each figure name the lint accepts, and no
 // other: a page author reads the names there.
 func TestContractNamesEveryFigure(t *testing.T) {
-	want := []string{
-		"component-to-objects", "helm-and-opm", "inside-a-component", "module-to-cluster",
-		"one-module-many-objects", "one-trait-any-provider", "roles-and-artifacts", "rule-and-value",
-		"three-ways-to-deploy", "two-models-one-boundary", "what-opm-models", "where-things-live",
-	}
+	want := Figures()
 	b, err := os.ReadFile("../../docs/contracts.md")
 	if err != nil {
 		t.Fatal(err)
