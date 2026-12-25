@@ -79,6 +79,7 @@ var figures = map[string]bool{
 	"module-to-cluster": true, "roles-and-artifacts": true, "component-to-objects": true,
 	"where-things-live": true, "three-ways-to-deploy": true, "helm-and-opm": true,
 	"one-trait-any-provider": true, "what-opm-models": true, "two-models-one-boundary": true,
+	"rule-and-value": true, "inside-a-component": true, "one-module-many-objects": true,
 }
 
 var (
