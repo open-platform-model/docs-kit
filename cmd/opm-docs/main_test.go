@@ -23,6 +23,9 @@ func TestExitCodes(t *testing.T) {
 		{"clean tree", []string{"lint", conf + "clean/core/docs/site"}, 0, "", "OK"},
 		{"violations", []string{"lint", conf + "link-md/core/docs/site"}, 2,
 			`md-link.md:7: internal link "/docs/start/quickstart.md": write /docs/<section>/<page>/ with a trailing slash`, "2 violation(s)"},
+		{"every known figure", []string{"lint", conf + "known-figures/opm/docs/site"}, 0, "", "OK"},
+		{"misspelled figure", []string{"lint", conf + "misspelled-figure/opm/docs/site"}, 2,
+			`misspelled-figure.md:7: unknown figure shortcode "opm/rule-and-valeu"`, "6 violation(s)"},
 		{"missing dir", []string{"lint", "does-not-exist"}, 1, "", "not a directory"},
 	}
 	for _, c := range cases {

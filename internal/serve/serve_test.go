@@ -68,6 +68,41 @@ func TestWriteSite(t *testing.T) {
 	}
 }
 
+// TestWriteSiteFigureBoxes checks that the preview has a box that shows the
+// name of each figure a page may embed, and no box for any other name.
+func TestWriteSiteFigureBoxes(t *testing.T) {
+	want := []string{
+		"component-to-objects", "helm-and-opm", "inside-a-component", "module-to-cluster",
+		"one-module-many-objects", "one-trait-any-provider", "roles-and-artifacts", "rule-and-value",
+		"three-ways-to-deploy", "two-models-one-boundary", "what-opm-models", "where-things-live",
+	}
+	dir := t.TempDir()
+	if err := writeSite(dir, nil); err != nil {
+		t.Fatal(err)
+	}
+	boxes := filepath.Join(dir, "layouts", "_shortcodes", "opm")
+	entries, err := os.ReadDir(boxes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := make([]string, 0, len(entries))
+	for _, e := range entries {
+		name := strings.TrimSuffix(e.Name(), ".html")
+		got = append(got, name)
+		b, err := os.ReadFile(filepath.Join(boxes, e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), "Figure <code>"+name+"</code>") {
+			t.Errorf("the box of %s does not show its name:\n%s", name, b)
+		}
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("figure boxes\n%q, want\n%q", got, want)
+	}
+}
+
 func TestParseHugoVersion(t *testing.T) {
 	cases := []struct {
 		out   string
