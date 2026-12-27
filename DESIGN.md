@@ -293,9 +293,10 @@ When a second minor (4.5) exists, `opm-docs pull` compares the `data/` of every 
 
 | Badge | Derived from |
 |---|---|
-| Added in 4.5 | the member's FQN first appears in 4.5 |
+| Added in 4.5 | the member's name and kind first appear in 4.5 |
+| New version in 5.0 | its FQN first appears in 5.0, and an older apiVersion of the same name and kind was there before |
 | Changed in 4.6 | its structured spec differs from the previous minor: a field added or removed, a default changed, a field made required |
-| Removed in 4.7 | present in 4.6, absent in 4.7; that minor links to the last one that had it |
+| Removed in 4.7 | present in 4.6, absent in 4.7 under every apiVersion, or one apiVersion of it dropped with no newer one in its place; that minor links to the last one that had it |
 | Newer version | the same name and kind at a later apiVersion (`backup@v1alpha1`, `backup@v1beta1`): the pages link each other |
 
 Badges sit under the member's title, and the page ends with a "Changes in 4.6" list of what differs from the previous minor, one entry per changed spec field ("New in 4.6", "Default changed in 4.6"); the field changes live in that list, not inline in the spec block, which is a code fence (amended in planning, 2026-10-03, `add-version-history`). There is no side-by-side diff view (decision 12).
