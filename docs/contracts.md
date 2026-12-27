@@ -991,7 +991,7 @@ The site words a `presence` change by its target, and for a field becoming regul
 
 A field's `doc` is never compared: a doc-comment fix (a docs revision) must not read as a change. The token comparison is the one `revise` uses for `.cue` files ("Docs revisions", step 5): `cue/scanner` with comments skipped, an inserted comma equal to a written one. So a `matchN` or `if`-guard change the field walk cannot express still shows as one `spec` change. A change behind a `ref` (a shared schema) is not reported, since the walk stops at `ref`; the badge then under-claims, the safe direction. `level`, `appliesTo`, `servedBy`, `mark`, `optional` and `fulfilment` are not tracked.
 
-A member present in the previous segment and absent from the current one is listed under `removed[<current>]` with the last segment that had it and its page there. A member that is removed and later returns keeps its original `first`; the segment it returns in records no change for it. A spec block that does not scan as CUE (the extractor never writes one) counts as changed. `lineage` maps each `<kind>/<name>` to, per segment, the apiVersions present there, newest first in the order C8 fixes for page paths.
+A member present in the previous segment and absent from the current one is listed under `removed[<current>]` with the last segment that had it and its page there. `removed` is about one apiVersion: a member that moved from `v1beta1` to `v1beta2` has its `v1beta1` there, although the member itself is still in the catalog, and `lineage` says so. A member that is removed and later returns keeps its original `first`; the segment it returns in records no change for it. A spec block that does not scan as CUE (the extractor never writes one) counts as changed. `lineage` maps each `<kind>/<name>` to, per segment, the apiVersions present there, newest first in the order C8 fixes for page paths.
 
 **Input checks.** Before comparing, `pull` checks every member of each segment's doc model: an `fqn`, a `kind` of `resource`, `trait` or `blueprint`, a `page` matching `^(resources|traits|blueprints)/[a-z0-9]+(-[a-z0-9]+)*$` (C8), and every field's `presence` one of the three values. A bundle that fails is the bundle's fault: `pull` exits 2 naming the segment and its data file (`history for catalog-opm: catalog-opm 4.6 data/catalog.json: member <fqn>: page "../x" is not <kind>s/<name> (C8)`), and nothing is swapped in (C7).
 
@@ -1061,11 +1061,13 @@ What the site derives, so both sides agree:
 
 | Badge or list | From |
 |---|---|
-| "Added in X" | `first` is a minor and `firstIsFloor` is false |
+| "Added in X" | `first` is a minor, `firstIsFloor` is false, and `lineage` has no apiVersion of the same `<kind>/<name>` in a segment before X |
+| "New version in X" | as "Added in X", but `lineage` has one there; "Older version" links it |
 | "In <floor> or earlier" | `firstIsFloor` is true; never "added in" |
 | "Unreleased" | `first` is `edge` |
 | "Changed in X" | every key of the member's `changes` |
-| "Removed in X" | `removed[X]`, on X's kind index, linking `<root><lastIn>/<page>/` |
+| "Removed" in X | an entry of `removed[X]` that no newer apiVersion took the place of: when the newest apiVersion of its `<kind>/<name>` in X was not in the segment before, the newest one from before was replaced, not removed. It links `<root><lastIn>/<page>/` |
+| "What changed" timeline | on X's kind index, X and the segments before it: new versions, added, changed and removed members, from the rows above |
 | "Newer version" | `lineage` of the page's own segment |
 | "Changes in X" list | the entries of `changes[X]`, one per field, at the page's end, never inline in the spec block (a code fence the bundle publishes as built) |
 
